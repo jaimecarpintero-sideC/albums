@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vinilos — Biblioteca Personal</title>
+  <style>
+    :root {
+      --bg: #f6f5f2;
+      --surface: #ffffff;
+      --ink: #141413;
+      --muted: #6e6d68;
+      --line: rgba(20, 20, 19, 0.1);
+      --pill-bg: rgba(20, 20, 19, 0.05);
+      --shadow-cover: 0 12px 30px rgba(0, 0, 0, 0.14);
+      --shadow-disc: 0 8px 24px rgba(0, 0, 0, 0.25);
+      --accent: #141413;
+      --radius: 6px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f0f0e;
+      --surface: #181816;
+      --ink: #f3f2ed;
+      --muted: #98968f;
+      --line: rgba(243, 242, 237, 0.12);
+      --pill-bg: rgba(243, 242, 237, 0.08);
+      --shadow-cover: 0 14px 36px rgba(0, 0, 0, 0.55);
+      --shadow-disc: 0 10px 28px rgba(0, 0, 0, 0.65);
+      --accent: #f3f2ed;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+      min-height: 100vh;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    header {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 40px 28px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand h1 {
+      font-size: clamp(1.6rem, 3vw, 2.25rem);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: var(--ink);
+    }
+
+    .btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: var(--pill-bg); border-color: var(--ink); }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover { opacity: 0.88; background: var(--ink); }
+
+    .controls {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 28px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      border: 1px solid transparent;
+      background: var(--pill-bg);
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover { color: var(--ink); }
+
+    .chip.active {
+      background: var(--ink);
+      color: var(--bg);
+    }
+
+    .search-sort {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .input, .select {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 14px;
+      outline: none;
+    }
+
+    .input:focus, .select:focus { border-color: var(--ink); }
+    .input { width: 210px; }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 28px 72px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 44px 36px;
+    }
+
+    .card {
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      outline: none;
+    }
+
+    /* Contenedor de funda + disco que asoma */
+    .record-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.24 / 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .sleeve {
+      position: relative;
+      z-index: 2;
+      width: 80.5%;
+      aspect-ratio: 1 / 1;
+      border-radius: 3px;
+      overflow: hidden;
+      background: var(--surface);
+      box-shadow: var(--shadow-cover);
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Textura sutil de borde de cartón */
+    .sleeve::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 2px 0 6px rgba(255,255,255,0.16), inset -1px 0 3px rgba(0,0,0,0.22);
+    }
+
+    .sleeve img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .fallback-cover {
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #f6f5f2;
+      position: relative;
+    }
+
+    .fallback-cover .fb-year {
+      font-size: 0.68rem;
+      opacity: 0.8;
+      letter-spacing: 0.08em;
+    }
+
+    .fallback-cover .fb-title {
+      font-size: 1.02rem;
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+
+    .fallback-cover .fb-artist {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      opacity: 0.85;
+      margin-top: 4px;
+    }
+
+    /* Disco de vinilo real con surcos y reflejo */
+    .disc-wrap {
+      position: absolute;
+      z-index: 1;
+      right: 11%;
+      width: 76%;
+      aspect-ratio: 1 / 1;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .card:hover .disc-wrap,
+    .card:focus-visible .disc-wrap {
+      transform: translateX(18%);
+    }
+
+    .card:hover .sleeve,
+    .card:focus-visible .sleeve {
+      transform: translateX(-4px);
+    }
+
+    .disc {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-disc);
+      background:
+        repeating-radial-gradient(
+          circle at center,
+          rgba(255, 255, 255, 0.055) 0px,
+          rgba(255, 255, 255, 0.055) 1px,
+          transparent 1.5px,
+          transparent 3.4px
+        ),
+        conic-gradient(
+          from 40deg,
+          transparent 0deg,
+          rgba(255,255,255,0.16) 22deg,
+          transparent 48deg,
+          transparent 178deg,
+          rgba(255,255,255,0.14) 202deg,
+          transparent 230deg
+        ),
+        radial-gradient(
+          circle at center,
+          #1d1d1c 0%,
+          #0c0c0b 52%,
+          #1a1a18 53%,
+          #0a0a09 100%
+        );
+      animation: spin 1.8s linear infinite;
+      animation-play-state: paused;
+    }
+
+    .card:hover .disc,
+    .card:focus-visible .disc {
+      animation-play-state: running;
+    }
+
+    /* Galleta central personalizada por disco */
+    .label {
+      width: 35%;
+      height: 35%;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+
+    .label-text {
+      font-size: 0.42rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.15;
+      max-width: 92%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .label-sub {
+      font-size: 0.34rem;
+      opacity: 0.8;
+      margin-top: 2px;
+      letter-spacing: 0.05em;
+    }
+
+    .label-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.26;
+      filter: contrast(1.08);
+      pointer-events: none;
+    }
+
+    .spindle {
+      position: absolute;
+      width: 9%;
+      height: 9%;
+      border-radius: 50%;
+      background: var(--bg);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.45);
+      z-index: 3;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .meta {
+      width: 90%;
+    }
+
+    .meta-title {
+      font-size: 0.94rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-artist {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .meta-foot {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 4px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      font-size: 0.65rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+    }
+
+    /* Modal tocadiscos */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 15, 14, 0.58);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      width: min(880px, 100%);
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 32px;
+      position: relative;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: transparent;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .modal-close:hover { background: var(--pill-bg); }
+
+    .player-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 0.85fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .modal-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1.38 / 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .modal-stage .sleeve {
+      width: 68%;
+    }
+
+    .modal-stage .disc-wrap {
+      width: 66%;
+      right: 2%;
+      transform: translateX(0);
+    }
+
+    .modal-stage .disc {
+      animation: spin 1.8s linear infinite;
+      animation-play-state: running;
+    }
+
+    .modal-stage .disc.paused {
+      animation-play-state: paused;
+    }
+
+    .modal-stage .label-text { font-size: 0.68rem; }
+    .modal-stage .label-sub { font-size: 0.54rem; }
+
+    .detail-genre {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+    }
+
+    .detail-title {
+      font-size: 1.7rem;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      margin-top: 6px;
+      line-height: 1.15;
+    }
+
+    .detail-artist {
+      font-size: 1.05rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .detail-grid {
+      margin-top: 20px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .detail-row span:first-child { color: var(--muted); }
+
+    .detail-controls {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .rpm-pill {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+
+    /* Formulario añadir vinilo */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { font-size: 0.76rem; color: var(--muted); }
+    .field input, .field select {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 11px;
+      outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--ink); }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      color: var(--muted);
+      padding: 60px 20px;
+    }
+
+    @media (max-width: 760px) {
+      header, .controls, main { padding-left: 18px; padding-right: 18px; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 32px 20px; }
+      .player-layout { grid-template-columns: 1fr; gap: 22px; }
+      .form-grid { grid-template-columns: 1fr; }
+      .modal { padding: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Vinilos</h1>
+      <p id="subtitle">Cargando colección…</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btnAdd">+ Añadir disco</button>
+      <button class="btn" id="btnExport">Exportar JSON</button>
+      <button class="btn" id="btnTheme" aria-label="Cambiar tema">Oscuro</button>
+    </div>
+  </header>
+
+  <section class="controls">
+    <div class="filters" id="filters"></div>
+    <div class="search-sort">
+      <input class="input" id="search" type="search" placeholder="Buscar artista, álbum o año…" />
+      <select class="select" id="sort">
+        <option value="year-asc">Año ↑</option>
+        <option value="year-desc">Año ↓</option>
+        <option value="artist">Artista A–Z</option>
+        <option value="title">Álbum A–Z</option>
+      </select>
+    </div>
+  </section>
+
+  <main>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <!-- Modal Tocadiscos -->
+  <div class="modal-backdrop" id="playerModal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closePlayer" aria-label="Cerrar">&times;</button>
+      <div class="player-layout">
+        <div class="modal-stage" id="modalStage"></div>
+        <div>
+          <div class="detail-genre mono" id="dGenre"></div>
+          <h2 class="detail-title" id="dTitle"></h2>
+          <div class="detail-artist" id="dArtist"></div>
+          <div class="detail-grid" id="dMeta"></div>
+          <div class="detail-controls">
+            <button class="btn btn-primary" id="btnToggleSpin">Pausar giro</button>
+            <button class="btn" id="btnEditCover">URL de portada</button>
+            <span class="rpm-pill mono" id="rpmStatus">33⅓ RPM · Girando</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Añadir Vinilo -->
+  <div class="modal-backdrop" id="addModal">
+    <div class="modal" style="width:min(540px,100%)" role="dialog" aria-modal="true">
+      <button class="modal-close" id="closeAdd" aria-label="Cerrar">&times;</button>
+      <h2 style="font-size:1.3rem;font-weight:500;letter-spacing:-0.02em;">Añadir vinilo</h2>
+      <p style="font-size:0.8rem;color:var(--muted);margin-top:4px;">Se guarda localmente en tu navegador. Usa «Exportar JSON» para pasarlo a GitHub.</p>
+      <form id="addForm" class="form-grid">
+        <div class="field">
+          <label>Artista</label>
+          <input required name="artist" placeholder="Ej. Radiohead" />
+        </div>
+        <div class="field">
+          <label>Álbum</label>
+          <input required name="title" placeholder="Ej. In Rainbows" />
+        </div>
+        <div class="field">
+          <label>Año</label>
+          <input required type="number" name="year" placeholder="2007" />
+        </div>
+        <div class="field">
+          <label>Género</label>
+          <select name="genre">
+            <option>Rock prog</option>
+            <option>Rock clásico</option>
+            <option>Art rock / Pop</option>
+            <option>Jazz</option>
+            <option>R&amp;B / Alt</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Edición / notas</label>
+          <input name="edition" placeholder="Ej. Edición original europea, 2×LP…" />
+        </div>
+        <div class="field">
+          <label>Estado</label>
+          <select name="status">
+            <option value="en-casa">En estantería</option>
+            <option value="en-camino">En camino</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Color de galleta (hex)</label>
+          <input type="color" name="labelBg" value="#242423" style="height:36px;padding:3px;" />
+        </div>
+        <div class="field full">
+          <label>Portada local o URL (opcional — si lo dejas vacío se busca automáticamente)</label>
+          <input name="cover" placeholder="covers/mi-disco.jpg o https://..." />
+        </div>
+        <div class="field full" style="margin-top:6px;">
+          <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Guardar vinilo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Tu colección base. Si subes fotos propias a una carpeta covers/, pon su ruta en "cover".
+    const DEFAULT_VINYLS = [
+      { id: "kind-of-blue", artist: "Miles Davis", title: "Kind of Blue", year: 1959, genre: "Jazz", edition: "Estándar", status: "en-casa", labelBg: "#1e3a5f", labelText: "#eef4fb", cover: "", vinylTint: "#111110" },
+      { id: "beggars-banquet", artist: "The Rolling Stones", title: "Beggars Banquet", year: 1968, genre: "Rock clásico", edition: "Estándar", status: "en-casa", labelBg: "#d8d1c2", labelText: "#1f1d18", cover: "", vinylTint: "#111110" },
+      { id: "time-and-a-word", artist: "Yes", title: "Time and a Word", year: 1970, genre: "Rock prog", edition: "Atlantic", status: "en-casa", labelBg: "#d35400", labelText: "#fff7ef", cover: "", vinylTint: "#111110" },
+      { id: "grey-and-pink", artist: "Caravan", title: "In the Land of Grey and Pink", year: 1971, genre: "Rock prog", edition: "Deram", status: "en-casa", labelBg: "#7d3c4a", labelText: "#fceff2", cover: "", vinylTint: "#111110" },
+      { id: "dsotm", artist: "Pink Floyd", title: "The Dark Side of the Moon", year: 1973, genre: "Rock prog", edition: "Edición 50 aniversario", status: "en-casa", labelBg: "#111111", labelText: "#7cc8f0", cover: "", vinylTint: "#0e0e0e" },
+      { id: "tales-topographic", artist: "Yes", title: "Tales from Topographic Oceans", year: 1973, genre: "Rock prog", edition: "Doble LP · Atlantic", status: "en-casa", labelBg: "#2c6b78", labelText: "#edf9fb", cover: "", vinylTint: "#111110" },
+      { id: "tubular-bells", artist: "Mike Oldfield", title: "Tubular Bells", year: 1973, genre: "Rock prog", edition: "Estándar", status: "en-casa", labelBg: "#3d6b8e", labelText: "#f2f7fb", cover: "", vinylTint: "#111110" },
+      { id: "quadrophenia", artist: "The Who", title: "Quadrophenia", year: 1973, genre: "Rock clásico", edition: "Doble LP", status: "en-casa", labelBg: "#3b3e42", labelText: "#f1f2f3", cover: "", vinylTint: "#111110" },
+      { id: "relayer", artist: "Yes", title: "Relayer", year: 1974, genre: "Rock prog", edition: "Atlantic", status: "en-casa", labelBg: "#a9a293", labelText: "#181715", cover: "", vinylTint: "#111110" },
+      { id: "crime-century", artist: "Supertramp", title: "Crime of the Century", year: 1974, genre: "Rock prog", edition: "A&M Records", status: "en-casa", labelBg: "#8a6d3b", labelText: "#fffaf0", cover: "", vinylTint: "#111110" },
+      { id: "ciclos", artist: "Los Canarios", title: "Ciclos", year: 1974, genre: "Rock prog", edition: "Ariola · 2×LP", status: "en-casa", labelBg: "#8c302c", labelText: "#fdf2f1", cover: "", vinylTint: "#111110" },
+      { id: "diamond-dogs", artist: "David Bowie", title: "Diamond Dogs", year: 1974, genre: "Rock clásico", edition: "Estándar", status: "en-casa", labelBg: "#9b2e1f", labelText: "#fdf2ef", cover: "", vinylTint: "#111110" },
+      { id: "wywh", artist: "Pink Floyd", title: "Wish You Were Here", year: 1975, genre: "Rock prog", edition: "Edición española original (1975)", status: "en-casa", labelBg: "#2e4b73", labelText: "#f1f5fb", cover: "", vinylTint: "#111110" },
+      { id: "physical-graffiti", artist: "Led Zeppelin", title: "Physical Graffiti", year: 1975, genre: "Rock clásico", edition: "Edición original de los 70", status: "en-casa", labelBg: "#a64c2e", labelText: "#fff5f0", cover: "", vinylTint: "#111110" },
+      { id: "crisis-what-crisis", artist: "Supertramp", title: "Crisis? What Crisis?", year: 1975, genre: "Rock prog", edition: "A&M Records", status: "en-casa", labelBg: "#d4a62a", labelText: "#1f1907", cover: "", vinylTint: "#111110" },
+      { id: "caravan-dos", artist: "Caravan", title: "Caravan Dos", year: 1976, genre: "Rock prog", edition: "Deram España · DCS 15078/9 · 2×LP", status: "en-casa", labelBg: "#92324c", labelText: "#fceff3", cover: "", search: "Caravan Canterbury", vinylTint: "#111110" },
+      { id: "year-of-the-cat", artist: "Al Stewart", title: "Year of the Cat", year: 1976, genre: "Rock clásico", edition: "Estándar", status: "en-casa", labelBg: "#b0412c", labelText: "#fff6f2", cover: "", vinylTint: "#111110" },
+      { id: "quietest-moments", artist: "Supertramp", title: "Even in the Quietest Moments...", year: 1977, genre: "Rock prog", edition: "A&M Records", status: "en-casa", labelBg: "#4a6fa5", labelText: "#f1f5fc", cover: "", vinylTint: "#111110" },
+      { id: "rumours", artist: "Fleetwood Mac", title: "Rumours", year: 1977, genre: "Rock clásico", edition: "Estándar", status: "en-casa", labelBg: "#d5cbb8", labelText: "#24211b", cover: "", vinylTint: "#111110" },
+      { id: "tormato", artist: "Yes", title: "Tormato", year: 1978, genre: "Rock prog", edition: "Atlantic", status: "en-casa", labelBg: "#476a52", labelText: "#f2f8f3", cover: "", vinylTint: "#111110" },
+      { id: "pyramid", artist: "The Alan Parsons Project", title: "Pyramid", year: 1978, genre: "Rock prog", edition: "Estándar", status: "en-casa", labelBg: "#c49a3a", labelText: "#1c1607", cover: "", vinylTint: "#111110" },
+      { id: "living-eyes", artist: "Bee Gees", title: "Living Eyes", year: 1981, genre: "Art rock / Pop", edition: "Estándar", status: "en-casa", labelBg: "#334d68", labelText: "#eff5fa", cover: "", vinylTint: "#111110" },
+      { id: "famous-last-words", artist: "Supertramp", title: "...famous last words...", year: 1982, genre: "Rock prog", edition: "A&M Records", status: "en-casa", labelBg: "#5d5a54", labelText: "#f6f5f2", cover: "", vinylTint: "#111110" },
+      { id: "eye-in-the-sky", artist: "The Alan Parsons Project", title: "Eye in the Sky", year: 1982, genre: "Rock prog", edition: "Estándar", status: "en-casa", labelBg: "#24473d", labelText: "#eef7f3", cover: "", vinylTint: "#111110" },
+      { id: "brothers-in-arms", artist: "Dire Straits", title: "Brothers in Arms", year: 1985, genre: "Rock clásico", edition: "Estándar", status: "en-casa", labelBg: "#355d7a", labelText: "#eef6fc", cover: "", vinylTint: "#111110" },
+      { id: "so", artist: "Peter Gabriel", title: "So", year: 1986, genre: "Art rock / Pop", edition: "Estándar", status: "en-casa", labelBg: "#222222", labelText: "#f4f4f4", cover: "", vinylTint: "#111110" },
+      { id: "queen-is-dead", artist: "The Smiths", title: "The Queen Is Dead", year: 1986, genre: "Art rock / Pop", edition: "Estándar", status: "en-casa", labelBg: "#1e5642", labelText: "#f1f9f5", cover: "", vinylTint: "#111110" },
+      { id: "islands", artist: "Mike Oldfield", title: "Islands", year: 1987, genre: "Rock prog", edition: "Estándar", status: "en-casa", labelBg: "#1e5c82", labelText: "#eef7fc", cover: "", vinylTint: "#111110" },
+      { id: "blonde", artist: "Frank Ocean", title: "Blonde", year: 2016, genre: "R&B / Alt", edition: "blonded.co · 2×LP", status: "en-camino", labelBg: "#e9ece8", labelText: "#1c221d", cover: "", vinylTint: "#111110" }
+    ];
+
+    const STORAGE_KEY = "vinyl_collection_custom_v1";
+    const COVER_CACHE_KEY = "vinyl_cover_cache_v1";
+    const MANUAL_COVER_KEY = "vinyl_manual_covers_v1";
+
+    let customVinyls = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    let coverCache = JSON.parse(localStorage.getItem(COVER_CACHE_KEY) || "{}");
+    let manualCovers = JSON.parse(localStorage.getItem(MANUAL_COVER_KEY) || "{}");
+    let activeFilter = "Todos";
+    let activeAlbum = null;
+    let isSpinning = true;
+
+    const gridEl = document.getElementById("grid");
+    const filtersEl = document.getElementById("filters");
+    const searchEl = document.getElementById("search");
+    const sortEl = document.getElementById("sort");
+    const subtitleEl = document.getElementById("subtitle");
+
+    function getAllVinyls() {
+      return [...DEFAULT_VINYLS, ...customVinyls];
+    }
+
+    function getEffectiveCover(item) {
+      return manualCovers[item.id] || item.cover || coverCache[item.id] || "";
+    }
+
+    function norm(s) {
+      return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    }
+
+    // Búsqueda de carátulas vía iTunes Search API con fallback JSONP
+    function fetchCoverJsonp(url) {
+      return new Promise((resolve, reject) => {
+        const cbName = "itcb_" + Math.random().toString(36).slice(2);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("timeout"));
+        }, 7000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          delete window[cbName];
+          script.remove();
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("jsonp error"));
+        };
+        script.src = url + "&callback=" + cbName;
+        document.body.appendChild(script);
+      });
+    }
+
+    async function resolveCover(item) {
+      const existing = getEffectiveCover(item);
+      if (existing) return existing;
+      if (item.search === "Caravan Canterbury") return "";
+
+      const term = encodeURIComponent(`${item.artist} ${item.title}`);
+      const url = `https://itunes.apple.com/search?term=${term}&entity=album&limit=5&country=ES`;
+
+      try {
+        let data;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("http");
+          data = await res.json();
+        } catch {
+          data = await fetchCoverJsonp(url);
+        }
+
+        const results = data?.results || [];
+        const tArtist = norm(item.artist).replace(/^the /, "");
+        const tTitle = norm(item.title).replace(/\.+/g, "").trim();
+
+        const match = results.find(r => {
+          const a = norm(r.artistName);
+          const c = norm(r.collectionName);
+          return a.includes(tArtist.split(" ")[0]) && (c.includes(tTitle.slice(0, 8)) || tTitle.includes(c.slice(0, 8)));
+        });
+
+        if (match?.artworkUrl100) {
+          const hiRes = match.artworkUrl100.replace("100x100bb", "600x600bb");
+          coverCache[item.id] = hiRes;
+          localStorage.setItem(COVER_CACHE_KEY, JSON.stringify(coverCache));
+          return hiRes;
+        }
+      } catch {
+        // Mantiene el diseño de funda de respaldo
+      }
+      return "";
+    }
+
+    function buildSleeveInner(item, url) {
+      if (url) {
+        return `<img src="${url}" alt="${item.artist} — ${item.title}" loading="lazy" />`;
+      }
+      return `
+        <div class="fallback-cover" style="background: linear-gradient(145deg, ${item.labelBg}, #141413 135%); color: ${item.labelText};">
+          <div class="fb-year mono">${item.year}</div>
+          <div>
+            <div class="fb-title">${item.title}</div>
+            <div class="fb-artist">${item.artist}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildDiscHtml(item, url, isPaused = false) {
+      const safeTitle = item.title.length > 22 ? item.title.slice(0, 21) + "…" : item.title;
+      return `
+        <div class="disc ${isPaused ? "paused" : ""}">
+          <div class="label" style="background:${item.labelBg}; color:${item.labelText};">
+            ${url ? `<img class="label-img" src="${url}" alt="" />` : ""}
+            <span class="label-text" style="position:relative;z-index:2;">${safeTitle}</span>
+            <span class="label-sub mono" style="position:relative;z-index:2;">${item.year}</span>
+          </div>
+          <div class="spindle"></div>
+        </div>
+      `;
+    }
+
+    function renderFilters() {
+      const all = getAllVinyls();
+      const genres = ["Todos", ...new Set(all.map(v => v.genre)), "En camino"];
+      filtersEl.innerHTML = "";
+      genres.forEach(g => {
+        const b = document.createElement("button");
+        b.className = "chip" + (activeFilter === g ? " active" : "");
+        b.textContent = g;
+        b.onclick = () => {
+          activeFilter = g;
+          renderFilters();
+          renderGrid();
+        };
+        filtersEl.appendChild(b);
+      });
+    }
+
+    function renderGrid() {
+      const all = getAllVinyls();
+      const ownedCount = all.filter(v => v.status !== "en-camino").length;
+      const incomingCount = all.length - ownedCount;
+      subtitleEl.textContent = `${ownedCount} en estantería${incomingCount ? ` · ${incomingCount} en camino` : ""}`;
+
+      const q = norm(searchEl.value.trim());
+      let list = all.filter(item => {
+        if (activeFilter === "En camino" && item.status !== "en-camino") return false;
+        if (activeFilter !== "Todos" && activeFilter !== "En camino" && item.genre !== activeFilter) return false;
+        if (!q) return true;
+        return norm(`${item.artist} ${item.title} ${item.year} ${item.edition}`).includes(q);
+      });
+
+      const mode = sortEl.value;
+      list.sort((a, b) => {
+        if (mode === "year-asc") return a.year - b.year || a.artist.localeCompare(b.artist);
+        if (mode === "year-desc") return b.year - a.year || a.artist.localeCompare(b.artist);
+        if (mode === "artist") return a.artist.localeCompare(b.artist) || a.year - b.year;
+        return a.title.localeCompare(b.title);
+      });
+
+      gridEl.innerHTML = "";
+      if (!list.length) {
+        gridEl.innerHTML = `<div class="empty">Ningún disco coincide con el filtro actual.</div>`;
+        return;
+      }
+
+      list.forEach(item => {
+        const url = getEffectiveCover(item);
+        const card = document.createElement("article");
+        card.className = "card";
+        card.tabIndex = 0;
+        card.dataset.id = item.id;
+        card.innerHTML = `
+          <div class="record-stage">
+            <div class="sleeve">${buildSleeveInner(item, url)}</div>
+            <div class="disc-wrap">${buildDiscHtml(item, url)}</div>
+          </div>
+          <div class="meta">
+            <div class="meta-title">
+              <span>${item.title}</span>
+              ${item.status === "en-camino" ? `<span class="badge mono">En camino</span>` : ""}
+            </div>
+            <div class="meta-artist">${item.artist}</div>
+            <div class="meta-foot mono">
+              <span>${item.year}</span>
+              <span>·</span>
+              <span>${item.genre}</span>
+            </div>
+          </div>
+        `;
+        card.onclick = () => openPlayer(item);
+        card.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPlayer(item); } };
+        gridEl.appendChild(card);
+
+        if (!url) {
+          resolveCover(item).then(found => {
+            if (!found) return;
+            const sleeve = card.querySelector(".sleeve");
+            const discWrap = card.querySelector(".disc-wrap");
+            if (sleeve) sleeve.innerHTML = buildSleeveInner(item, found);
+            if (discWrap) discWrap.innerHTML = buildDiscHtml(item, found);
+          });
+        }
+      });
+    }
+
+    function openPlayer(item) {
+      activeAlbum = item;
+      isSpinning = true;
+      const url = getEffectiveCover(item);
+      document.getElementById("modalStage").innerHTML = `
+        <div class="sleeve">${buildSleeveInner(item, url)}</div>
+        <div class="disc-wrap">${buildDiscHtml(item, url, false)}</div>
+      `;
+      document.getElementById("dGenre").textContent = item.genre;
+      document.getElementById("dTitle").textContent = item.title;
+      document.getElementById("dArtist").textContent = item.artist;
+      document.getElementById("dMeta").innerHTML = `
+        <div class="detail-row"><span>Año</span><span class="mono">${item.year}</span></div>
+        <div class="detail-row"><span>Edición</span><span>${item.edition || "Estándar"}</span></div>
+        <div class="detail-row"><span>Estado</span><span>${item.status === "en-camino" ? "En camino" : "En estantería"}</span></div>
+      `;
+      updateSpinUI();
+      document.getElementById("playerModal").classList.add("open");
+    }
+
+    function updateSpinUI() {
+      const disc = document.querySelector("#modalStage .disc");
+      const btn = document.getElementById("btnToggleSpin");
+      const rpm = document.getElementById("rpmStatus");
+      if (disc) disc.classList.toggle("paused", !isSpinning);
+      btn.textContent = isSpinning ? "Pausar giro" : "Reanudar giro";
+      rpm.textContent = isSpinning ? "33⅓ RPM · Girando" : "33⅓ RPM · En pausa";
+    }
+
+    document.getElementById("btnToggleSpin").onclick = () => {
+      isSpinning = !isSpinning;
+      updateSpinUI();
+    };
+
+    document.getElementById("btnEditCover").onclick = () => {
+      if (!activeAlbum) return;
+      const current = getEffectiveCover(activeAlbum);
+      const next = prompt("Pega una URL de imagen o ruta local (ej. covers/caravan-dos.jpg):", current);
+      if (next === null) return;
+      if (next.trim() === "") {
+        delete manualCovers[activeAlbum.id];
+      } else {
+        manualCovers[activeAlbum.id] = next.trim();
+      }
+      localStorage.setItem(MANUAL_COVER_KEY, JSON.stringify(manualCovers));
+      renderGrid();
+      openPlayer(activeAlbum);
+    };
+
+    document.getElementById("closePlayer").onclick = () => document.getElementById("playerModal").classList.remove("open");
+    document.getElementById("playerModal").onclick = (e) => {
+      if (e.target.id === "playerModal") e.target.classList.remove("open");
+    };
+
+    document.getElementById("btnAdd").onclick = () => document.getElementById("addModal").classList.add("open");
+    document.getElementById("closeAdd").onclick = () => document.getElementById("addModal").classList.remove("open");
+    document.getElementById("addModal").onclick = (e) => {
+      if (e.target.id === "addModal") e.target.classList.remove("open");
+    };
+
+    document.getElementById("addForm").onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const entry = {
+        id: "custom-" + Date.now(),
+        artist: fd.get("artist").trim(),
+        title: fd.get("title").trim(),
+        year: Number(fd.get("year")),
+        genre: fd.get("genre"),
+        edition: fd.get("edition").trim() || "Estándar",
+        status: fd.get("status"),
+        labelBg: fd.get("labelBg"),
+        labelText: "#f6f5f2",
+        cover: fd.get("cover").trim(),
+        vinylTint: "#111110"
+      };
+      customVinyls.push(entry);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(customVinyls));
+      e.target.reset();
+      document.getElementById("addModal").classList.remove("open");
+      renderFilters();
+      renderGrid();
+    };
+
+    document.getElementById("btnExport").onclick = () => {
+      const merged = getAllVinyls().map(v => ({
+        ...v,
+        cover: manualCovers[v.id] || v.cover || ""
+      }));
+      const blob = new Blob([JSON.stringify(merged, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "vinilos.json";
+      a.click();
+    };
+
+    const btnTheme = document.getElementById("btnTheme");
+    const savedTheme = localStorage.getItem("vinyl_theme") || "light";
+    if (savedTheme === "dark") {
+      document.documentElement.dataset.theme = "dark";
+      btnTheme.textContent = "Claro";
+    }
+    btnTheme.onclick = () => {
+      const isDark = document.documentElement.dataset.theme === "dark";
+      document.documentElement.dataset.theme = isDark ? "light" : "dark";
+      btnTheme.textContent = isDark ? "Oscuro" : "Claro";
+      localStorage.setItem("vinyl_theme", isDark ? "light" : "dark");
+    };
+
+    searchEl.oninput = renderGrid;
+    sortEl.onchange = renderGrid;
+
+    renderFilters();
+    renderGrid();
+  </script>
+</body>
+</html>
